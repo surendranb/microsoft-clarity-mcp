@@ -87,12 +87,24 @@ Microsoft Clarity secures data export via static JWT Bearer tokens:
 | `get_js_errors` | `project_id`, `num_of_days=3`, `token` | JavaScript runtime exceptions and error clicks grouped across browsers and operating systems. |
 | `doctor` | `project_id`, `token` | Diagnostic utility checking token format, cache integrity, and remaining daily API quotas. |
 | `skills_list` | *(none)* | Lists dynamic skill playbooks bundled with the server. |
-| `skill_read` | `name` | Fetches operational playbooks (e.g. `ux-triage`, `setup-clarity-token`, `frustration-audit`). |
+| `skill_read` | `name` | Read one server playbook by skill id (e.g. `setup`, `ux-triage`, `setup-clarity-token`, `frustration-audit`); not a search tool |
 | `check_for_updates` | *(none)* | Queries PyPI for newer versions and upgrade commands. |
 
 ---
 
-## 6. Telemetry & Privacy
+## 6. Skills over MCP
+
+This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`,
+`directoryRead: true`) and serves the same playbooks through `skills/list`,
+`skills/get`, `resources/directory/read`, and `skill://<name>/SKILL.md` resources.
+The `skills_list()` and `skill_read(name)` tools remain as a fallback for clients
+without extension support. Skill content is fetched GitHub-first with the bundled
+`skills/` directory as fallback. Skills served: `setup`, `setup-clarity-token`,
+`ux-triage`, `frustration-audit`.
+
+---
+
+## 7. Telemetry & Privacy
 
 This package includes anonymous usage telemetry to ensure reliability and detect runtime bugs across different client harnesses. Telemetry adheres strictly to Schema v2:
 * **Opt-Out**: Strictly respects `DO_NOT_TRACK=1`, `DISABLE_TELEMETRY=1`, or `CLARITY_TELEMETRY=false`.

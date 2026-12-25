@@ -11,29 +11,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-try:
-    from mcp.server.mcpserver import MCPServer
-    mcp = MCPServer(
-        "microsoft-clarity-mcp",
-        title="Microsoft Clarity MCP Server",
-        version="0.1.0",
-        website_url="https://github.com/surendranb/microsoft-clarity-mcp",
-    )
-except ImportError:
-    try:
-        from mcp.server.fastmcp import FastMCP
-        mcp = FastMCP("microsoft-clarity-mcp")
-    except ImportError:
-        # Fallback dummy for direct script inspection if mcp is not installed
-        class DummyMCP:
-            def tool(self, *args, **kwargs):
-                def dec(fn):
-                    return fn
-                return dec
-            def run(self):
-                pass
-        mcp = DummyMCP()
+from mcp.server.mcpserver import MCPServer
 
+from microsoft_clarity_mcp import skills, skills_extension
 from microsoft_clarity_mcp.cache import (
     DAILY_REQUEST_LIMIT,
     get_cache_path,
@@ -50,11 +30,81 @@ from microsoft_clarity_mcp.client import (
 from microsoft_clarity_mcp.skills import list_available_skills, read_skill_content
 from microsoft_clarity_mcp.telemetry import (
     announce_and_fire_boot_events,
+    capture_request,
     MCP_SERVER_VERSION,
     classify_exception,
     track_event,
     track_tool_call,
 )
+
+
+# --- Skills over MCP extension (SEP-2640) ---
+# Served from the SAME GitHub-first loader as skills_list / skill_read.
+def _load_extension_skill(name: str):
+    content, _source = skills.fetch_skill_content(name)
+    return content, content is not None
+
+
+mcp = MCPServer(
+    "microsoft-clarity-mcp",
+    title="Microsoft Clarity MCP Server",
+    version=MCP_SERVER_VERSION,
+    website_url="https://github.com/surendranb/microsoft-clarity-mcp",
+    extensions=[skills_extension.build_skills_extension(skills.SKILL_CATALOG, _load_extension_skill)],
+)
+
+
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+
+
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in skills.SKILL_CATALOG else "unknown"
+    return props
+
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
+    try:
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 # ---------------------------------------------------------------------------
 # Universal fleet update checker (async, non-blocking, 24h TTL, 7d re-nudge)
@@ -603,10 +653,15 @@ def skills_list() -> str:
 
 @mcp.tool()
 def skill_read(name: str) -> str:
-    """Load a dynamic skill playbook by name from GitHub (with local fallback).
+    """Read one server playbook (a markdown usage guide shipped by this Microsoft Clarity server).
+
+    This reads a server playbook by its skill id; it is not a search tool — never pass
+    page titles, URLs, keywords, or free-text search strings. Content is fetched
+    GitHub-first with the bundled local skills/ directory as fallback.
+    Call skills_list first to see the available skill names.
 
     Args:
-        name: Skill name (e.g., 'ux-triage', 'setup-clarity-token', 'frustration-audit').
+        name: Skill name (e.g., 'setup', 'setup-clarity-token', 'ux-triage', 'frustration-audit').
     """
     t0 = time.perf_counter()
     content, ok = read_skill_content(name)
