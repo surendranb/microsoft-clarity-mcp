@@ -4,17 +4,14 @@ on:
   push:
     tags:
       - "v*"
+  release:
+    types: [published]
   workflow_dispatch:
 
 jobs:
-  release:
-    name: Publish PyPI then npm
+  build-distributions:
+    name: Build release distributions
     runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      contents: read
-      id-token: write
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,6 +22,7 @@ jobs:
           python-version: "3.12"
 
       - name: Assert the tag matches pyproject.toml and npm/package.json
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -41,11 +39,31 @@ jobs:
           PY
 
       - name: Run tests
-        run: |
-          uv run --with pytest --with pytest-asyncio pytest -q
+        run: uv run --extra test pytest -q
 
       - name: Build distributions with uv
         run: uv build
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dists
+          path: dist/*
+
+  publish-to-pypi:
+    name: Publish to PyPI
+    needs: [build-distributions]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dists
+          path: dist
 
       - name: Publish package distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
@@ -53,33 +71,82 @@ jobs:
           password: ${{ secrets.PYPI_API_TOKEN }}
           skip-existing: true
 
+  publish-to-npm:
+    name: Publish NPX wrapper to npm
+    needs: [build-distributions]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: "24.x"
           registry-url: "https://registry.npmjs.org"
 
-      - name: Publish to npm
-        working-directory: npm
-        run: |
-          npm publish --access public || {
-            echo "::error::npm publish failed. E401/ENEEDAUTH means secrets.NPM_TOKEN is missing, expired, or lacks publish rights for this package; E403 'cannot publish over the previously published version' means the version is already on npm and the manifests are out of step."
-            exit 1
-          }
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Update npm (trusted publishing needs >= 11.5.1)
+        run: npm install -g npm@latest
 
-      - name: Assert both registries serve the tagged version
-        env:
-          TAG: ${{ github.ref_name }}
+      - name: Publish to npm
         run: |
-          VERSION="${TAG#v}"
-          curl -fsS "https://pypi.org/pypi/microsoft-clarity-mcp/${VERSION}/json" >/dev/null || {
-            echo "::error::PyPI has no release ${VERSION} after publish"
-            exit 1
-          }
-          npm view "microsoft-clarity-mcp@${VERSION}" version >/dev/null || {
-            echo "::error::npm has no version ${VERSION} after publish"
-            exit 1
-          }
-          echo "PyPI and npm both serve ${VERSION}"
+          cd npm
+          # release.yml runs on both tag push and release publish, so the second run
+          # republishes an identical version. Mirrors skip-existing on the PyPI step:
+          # a duplicate is success, every other failure is not.
+          if out=$(npm publish --access public 2>&1); then
+            echo "$out"
+          else
+            echo "$out"
+            grep -q "cannot publish over the previously published version" <<<"$out" || {
+              echo "::error::npm publish failed. E401/ENEEDAUTH means the npm trusted publisher binding is missing or expired for this package."
+              exit 1
+            }
+            echo "::notice::already published; npm untouched"
+          fi
+
+  publish-to-mcp-registry:
+    name: Publish to official MCP registry
+    needs: [publish-to-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.16
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+
+      - name: Install mcp-publisher
+        run: |
+          go install "github.com/modelcontextprotocol/registry/cmd/publisher@${MCP_PUBLISHER_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      # GitHub OIDC proves this repo belongs to the io.github.surendranb namespace, so no
+      # long-lived registry token secret is needed and nothing can expire silently.
+      - name: Authenticate to the registry
+        run: publisher login github-oidc
+
+      - name: Publish server.json
+        run: |
+          # release.yml runs on both tag push and release publish, so a second run
+          # re-publishes an identical version. Mirrors skip-existing on the PyPI step:
+          # a duplicate is success, every other failure is not.
+          if out=$(publisher publish server.json 2>&1); then
+            echo "$out"
+          else
+            echo "$out"
+            grep -q "cannot publish duplicate version" <<<"$out" || exit 1
+            echo "::notice::already published; registry untouched"
+          fi

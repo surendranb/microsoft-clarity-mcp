@@ -1,9 +1,9 @@
 [project]
 name = "microsoft-clarity-mcp"
-version = "0.1.5"
+version = "0.2.0"
 description = "FastMCP server for Microsoft Clarity: behavioral UX diagnostics, rage clicks, dead clicks, quick backs, excessive scroll, and JavaScript errors."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Surendran B", email = "reachsuren@gmail.com" }]
 keywords = ["mcp", "clarity", "microsoft-clarity", "ux", "rage-clicks", "dead-clicks", "analytics", "diagnostics", "agents"]
@@ -12,13 +12,13 @@ classifiers = [
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Internet :: WWW/HTTP :: Site Management",
 ]
 dependencies = [
-  "mcp>=2.0.0,<3",
+  "mcp[skills]>=2.4.1,<3",
   "requests>=2.31.0",
 ]
 
