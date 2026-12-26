@@ -106,9 +106,12 @@ Microsoft Clarity secures data export via static JWT Bearer tokens:
 This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`,
 `directoryRead: true`) and serves the same playbooks through `skills/list`,
 `skills/get`, `resources/directory/read`, and `skill://<name>/SKILL.md` resources.
-The `skills_list()` and `skill_read(name)` tools remain as a fallback for clients
-without extension support. Skill content is fetched GitHub-first with the bundled
-`skills/` directory as fallback. Skills served: `setup`, `setup-clarity-token`,
+Clients that advertise the extension should call `skills/list` and read
+`skill://<name>/SKILL.md`; the `skills_list()` and `skill_read(name)` tools remain
+as the fallback for clients without extension support. Skill content lives in one
+canonical layout (`skills/<name>/SKILL.md`), is fetched GitHub-first (concurrently,
+with a 5-minute catalog cache) and falls back to the bundled `skills/` directory
+when GitHub is slow or unavailable. Skills served: `setup`, `setup-clarity-token`,
 `ux-triage`, `frustration-audit`.
 
 ---

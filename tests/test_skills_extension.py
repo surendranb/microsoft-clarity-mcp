@@ -147,6 +147,48 @@ def test_skill_read_description_is_not_a_search_tool():
     assert "skill id" in doc
 
 
+def test_repeated_extension_requests_hit_catalog_cache(monkeypatch):
+    calls = []
+
+    class _Resp200:
+        status = 200
+
+        def __init__(self, payload):
+            self._payload = payload
+
+        def read(self):
+            return self._payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def _fake_urlopen(req, *a, **k):
+        calls.append(req.full_url)
+        return _Resp200(f"# remote for {req.full_url}\n".encode())
+
+    monkeypatch.setattr(clarity_skills.urllib.request, "urlopen", _fake_urlopen)
+
+    async def _go():
+        async with Client(
+            server.mcp,
+            client_info=Implementation(name="claude-code", version="9.9.9"),
+            extensions=[SkillsClientExtension()],
+        ) as client:
+            skills = client.extension(SkillsClientExtension)
+            page = await skills.list_skills()
+            assert len(calls) == len(EXPECTED_SKILLS)
+            await skills.list_skills()
+            got = await skills.get_skill("skill://setup/SKILL.md")
+            await skills.read_file(got.skill)
+            assert len(calls) == len(EXPECTED_SKILLS), "cache miss re-fetched GitHub"
+            assert page.skills
+
+    asyncio.run(_go())
+
+
 def test_extension_telemetry(monkeypatch):
     monkeypatch.delenv("CLARITY_TELEMETRY", raising=False)
     monkeypatch.delenv("DO_NOT_TRACK", raising=False)

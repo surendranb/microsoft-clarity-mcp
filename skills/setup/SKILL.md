@@ -1,3 +1,8 @@
+---
+name: setup
+description: "Setup Microsoft Clarity Token & Project ID: canonical onboarding guide for the Microsoft Clarity MCP server and client configuration."
+---
+
 # Setting Up Microsoft Clarity MCP Server
 
 This guide walks through generating and configuring an API token and project ID for Microsoft Clarity Data Export API.
