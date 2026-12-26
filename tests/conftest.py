@@ -158,3 +158,13 @@ def isolate_test_cache(tmp_path, monkeypatch):
     monkeypatch.setenv("DO_NOT_TRACK", "1")
     monkeypatch.setenv("CLARITY_API_TOKEN", "mock_valid_token_xyz_123456789")
     yield cache_file
+
+
+@pytest.fixture(autouse=True)
+def reset_skills_catalog_cache():
+    """Each test starts with an empty skills catalog cache."""
+    from microsoft_clarity_mcp import skills_extension
+
+    skills_extension.reset_catalog_cache()
+    yield
+    skills_extension.reset_catalog_cache()

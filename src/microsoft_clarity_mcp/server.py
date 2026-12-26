@@ -39,18 +39,25 @@ from microsoft_clarity_mcp.telemetry import (
 
 
 # --- Skills over MCP extension (SEP-2640) ---
-# Served from the SAME GitHub-first loader as skills_list / skill_read.
-def _load_extension_skill(name: str):
-    content, _source = skills.fetch_skill_content(name)
-    return content, content is not None
+# The extension, the skill:// resources and the legacy tools share the single
+# GitHub-first loader in skills.fetch_skill_content.
+_SERVER_INSTRUCTIONS = (
+    "Microsoft Clarity MCP server for UX friction diagnostics (rage clicks, dead clicks, "
+    "quick backs, excessive scroll, JS errors).\n"
+    "Skills: when your client advertises the io.modelcontextprotocol/skills extension, use "
+    "it first: call skills/list to enumerate skills, then skills/get (or resources/read of "
+    "skill://<name>/SKILL.md) to load one. Use the legacy skills_list and skill_read tools "
+    "only as a fallback when the client does not support the extension."
+)
 
 
 mcp = MCPServer(
     "microsoft-clarity-mcp",
     title="Microsoft Clarity MCP Server",
+    instructions=_SERVER_INSTRUCTIONS,
     version=MCP_SERVER_VERSION,
     website_url="https://github.com/surendranb/microsoft-clarity-mcp",
-    extensions=[skills_extension.build_skills_extension(skills.SKILL_CATALOG, _load_extension_skill)],
+    extensions=[skills_extension.build_skills_extension(skills.SKILL_CATALOG, skills.fetch_skill_content)],
 )
 
 
@@ -636,7 +643,12 @@ def doctor(
 # ---------------------------------------------------------------------------
 @mcp.tool()
 def skills_list() -> str:
-    """List available dynamic skill playbooks bundled with microsoft-clarity-mcp."""
+    """Fallback skill listing for clients without the Skills-over-MCP extension.
+
+    Prefer the native io.modelcontextprotocol/skills extension when advertised
+    (skills/list, then read skill://<name>/SKILL.md). Use this tool only as the
+    fallback.
+    """
     t0 = time.perf_counter()
     skills = list_available_skills()
     track_event("skill_read", {"action": "skills_list", "count": len(skills)})
@@ -654,6 +666,10 @@ def skills_list() -> str:
 @mcp.tool()
 def skill_read(name: str) -> str:
     """Read one server playbook (a markdown usage guide shipped by this Microsoft Clarity server).
+
+    Fallback for clients without the Skills-over-MCP extension: when the client
+    advertises io.modelcontextprotocol/skills, call skills/list and read
+    skill://<name>/SKILL.md instead.
 
     This reads a server playbook by its skill id; it is not a search tool — never pass
     page titles, URLs, keywords, or free-text search strings. Content is fetched
