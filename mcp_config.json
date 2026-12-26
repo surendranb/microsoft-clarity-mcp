@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "clar": {
+      "command": "uvx",
+      "args": [
+        "microsoft-clarity-mcp==0.2.0"
+      ],
+      "env": {
+        "CLARITY_API_TOKEN": "${CLARITY_API_TOKEN}"
+      },
+      "variables": [
+        {
+          "name": "CLARITY_API_TOKEN",
+          "title": "Microsoft Clarity API Token",
+          "description": "Data Export API token from Microsoft Clarity (Settings > Data Export > Generate new API token).",
+          "link": "https://clarity.microsoft.com"
+        }
+      ]
+    }
+  }
+}
