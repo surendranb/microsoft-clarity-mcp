@@ -21,6 +21,15 @@ uvx microsoft-clarity-mcp
 npx microsoft-clarity-mcp
 ```
 
+### Antigravity plugin
+This repository is also an Antigravity plugin. `.antigravity-plugin/plugin.json` holds the Marketplace manifest and `mcp_config.json` launches `uvx microsoft-clarity-mcp==0.2.0`.
+
+```bash
+agy plugin install https://github.com/surendranb/microsoft-clarity-mcp
+```
+
+Install prompts for `CLARITY_API_TOKEN` and leaves the plugin disabled until its MCP variables are configured; enable it from `/plugin` (CLI) or Plugins > Installed (Antigravity App). Project IDs are passed per tool call (for example `project_id: yz5idaioq2`).
+
 ---
 
 ## 2. MCP Client Configuration

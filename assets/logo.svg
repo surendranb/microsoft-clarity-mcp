@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Microsoft Clarity">
+  <defs>
+    <linearGradient id="bg" x1="28" y1="28" x2="228" y2="228" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2B8CFF"/>
+      <stop offset="1" stop-color="#0B57D0"/>
+    </linearGradient>
+  </defs>
+  <rect x="28" y="28" width="200" height="200" rx="46" fill="url(#bg)"/>
+  <circle cx="112" cy="112" r="58" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="10"/>
+  <circle cx="112" cy="112" r="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="10"/>
+  <circle cx="112" cy="112" r="14" fill="#FFFFFF"/>
+  <path d="M150 138 L198 186 L172 190 L182 210 L166 218 L156 198 L140 214 Z" fill="#FFFFFF" stroke="#0B57D0" stroke-width="6" stroke-linejoin="round"/>
+</svg>

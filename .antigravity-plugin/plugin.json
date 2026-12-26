@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "microsoft-clarity-mcp",
+  "displayName": "Microsoft Clarity",
+  "version": "0.2.0",
+  "description": "Microsoft Clarity behavioral UX analytics MCP server for AI agents: rage clicks, dead clicks, quick backs, excessive scroll, and JavaScript errors.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Get UX insights for my Clarity project over the last 3 days",
+    "Break down rage clicks and dead clicks by URL",
+    "Show JavaScript errors grouped by browser and OS"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://github.com/surendranb/microsoft-clarity-mcp",
+  "repository": "https://github.com/surendranb/microsoft-clarity-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "microsoft-clarity",
+    "clarity",
+    "ux",
+    "analytics",
+    "rage-clicks",
+    "dead-clicks",
+    "javascript-errors"
+  ]
+}
