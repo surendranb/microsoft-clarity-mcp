@@ -1,6 +1,6 @@
 [project]
 name = "microsoft-clarity-mcp"
-version = "0.2.0"
+version = "0.2.1"
 description = "FastMCP server for Microsoft Clarity: behavioral UX diagnostics, rage clicks, dead clicks, quick backs, excessive scroll, and JavaScript errors."
 readme = "README.md"
 requires-python = ">=3.11"

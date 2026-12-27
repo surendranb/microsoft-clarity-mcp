@@ -23,7 +23,7 @@
       "microsoft-clarity-mcp",
       "--",
       "uvx",
-      "microsoft-clarity-mcp==0.2.0"
+      "microsoft-clarity-mcp==0.2.1"
     ],
     "env": [
       {

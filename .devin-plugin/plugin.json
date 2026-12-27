@@ -1,6 +1,6 @@
 {
   "name": "microsoft-clarity-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Microsoft Clarity behavioral UX analytics MCP server for AI agents: rage clicks, dead clicks, quick backs, excessive scroll, and JavaScript errors",
   "author": {
     "name": "Surendran B",
@@ -10,7 +10,7 @@
     "microsoft-clarity-mcp": {
       "command": "uvx",
       "args": [
-        "microsoft-clarity-mcp==0.2.0"
+        "microsoft-clarity-mcp==0.2.1"
       ],
       "env": {
         "CLARITY_API_TOKEN": "${CLARITY_API_TOKEN}",

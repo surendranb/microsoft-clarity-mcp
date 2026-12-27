@@ -3,7 +3,7 @@
     "clar": {
       "command": "uvx",
       "args": [
-        "microsoft-clarity-mcp==0.2.0"
+        "microsoft-clarity-mcp==0.2.1"
       ],
       "env": {
         "CLARITY_API_TOKEN": "${CLARITY_API_TOKEN}"

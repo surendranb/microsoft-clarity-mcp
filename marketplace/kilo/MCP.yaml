@@ -8,10 +8,10 @@ homepage: https://github.com/surendranb/microsoft-clarity-mcp
 license: MIT
 runtime:
   type: uvx
-  package: microsoft-clarity-mcp==0.2.0
+  package: microsoft-clarity-mcp==0.2.1
   command: uvx
   args:
-    - microsoft-clarity-mcp==0.2.0
+    - microsoft-clarity-mcp==0.2.1
 environmentVariables:
   - name: CLARITY_API_TOKEN
     description: Microsoft Clarity Data Export API token
