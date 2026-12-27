@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "microsoft-clarity-mcp",
   "displayName": "Microsoft Clarity",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Microsoft Clarity behavioral UX analytics MCP server for AI agents: rage clicks, dead clicks, quick backs, excessive scroll, and JavaScript errors.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
